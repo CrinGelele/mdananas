@@ -110,6 +110,10 @@
     margin: 0;
 }
 
+.ge-uploads:not(:has(.upload-tab)) {
+    grid-template-rows: minmax(0, var(--ge-tile-size));
+}
+
 .ge-uploads .upload-tab-content {
     display: grid;
     place-items: center;

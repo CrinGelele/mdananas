@@ -70,8 +70,8 @@
                         {% empty %}
                             <tr>
                                 <td colspan="2">
-                                    {% if competitors or not last_upload %}Все товары сопоставлены.
-                                    {% elif latest_period %}За {{ latest_period|date:"m.Y" }} все товары сопоставлены.
+                                    {% if competitors or not last_upload %}Нет товаров с продажами для сопоставления.
+                                    {% elif latest_period %}В выгрузке за {{ latest_period|date:"m.Y" }} нет товаров с продажами для сопоставления.
                                     {% else %}Загрузите файл продаж или остатков, чтобы увидеть товары за последний период.{% endif %}
                                 </td>
                             </tr>
@@ -139,8 +139,9 @@
             </template>
         </section>
     </div>
-    <aside class="ge-uploads" aria-label="Загрузка Excel" data-progress-url="{% url 'ge_upload_progress' %}">
+    <aside class="ge-uploads"{% if not competitors %} aria-label="Загрузка Excel" data-progress-url="{% url 'ge_upload_progress' %}"{% endif %}>
         <img class="ge-illustration" src="{% static 'export_service/ge/img/mdananas_ge.jpg' %}" alt="" width="512" height="512">
+        {% if not competitors %}
         <form method="post" action="{% url 'ge_page' %}" enctype="multipart/form-data" class="upload-tab">
             {% csrf_token %}
             <input type="hidden" name="form_name" value="sales">
@@ -167,6 +168,7 @@
                 </label>
             </div>
         </form>
+        {% endif %}
         <div role="status" class="ge-status">{% for message in messages %}
             <p class="{{ message.tags }}">{{ message }}</p>
         {% endfor %}</div>

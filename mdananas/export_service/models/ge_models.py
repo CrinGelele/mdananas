@@ -35,6 +35,15 @@ class GE_PIVOT_SKU(models.Model):
         db_table = '[dbo].[GE_PIVOT_SKU]'
 
 
+class GE_DATA_Sale(models.Model):
+    ge_pivot_sku = models.ForeignKey(GE_PIVOT_SKU, on_delete=models.PROTECT)
+    sales = models.FloatField()
+
+    class Meta:
+        managed = False
+        db_table = '[dbo].[GE_DATA_Sales]'
+
+
 class GE_REF_CompetingSKU(models.Model):
     rus_description = models.TextField(null=True)
 
@@ -51,6 +60,15 @@ class GE_PIVOT_CompetingSKU(models.Model):
     class Meta:
         managed = False
         db_table = '[dbo].[GE_PIVOT_Competing_skus]'
+
+
+class GE_DATA_CompetitorSale(models.Model):
+    ge_pivot_competing_sku = models.ForeignKey(GE_PIVOT_CompetingSKU, on_delete=models.PROTECT)
+    sales = models.FloatField()
+
+    class Meta:
+        managed = False
+        db_table = '[dbo].[GE_DATA_Competitors_sales]'
 
 
 class GE_REF_Store(models.Model):

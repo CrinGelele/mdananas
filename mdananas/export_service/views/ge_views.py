@@ -9,7 +9,7 @@ from zipfile import BadZipFile
 from django.contrib import messages
 from django.core.cache import cache
 from django.db import DatabaseError, IntegrityError, connections, transaction
-from django.db.models import Case, Max, Q, When
+from django.db.models import Case, Exists, Max, OuterRef, Q, When
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from openpyxl import load_workbook
@@ -18,7 +18,8 @@ from root_service.models.ref_sku_models import CMP, Cu
 
 from ..forms.ge_forms import CuMappingForm, FileUploadForm, MappingForm, SkuRefForm, StoreRefForm
 from ..models.ge_models import (
-    GE_PIVOT_CompetingSKU, GE_PIVOT_SKU, GE_PIVOT_Store, GE_REF_SKU, GE_REF_Store, GE_RootSKU,
+    GE_DATA_CompetitorSale, GE_DATA_Sale, GE_PIVOT_CompetingSKU, GE_PIVOT_SKU, GE_PIVOT_Store,
+    GE_REF_SKU, GE_REF_Store, GE_RootSKU,
 )
 
 logger = logging.getLogger(__name__)
@@ -271,8 +272,12 @@ def ge_page(request):
     store_refs = GE_REF_Store.objects.order_by('translation')
     sku_id = request.GET.get('edit_sku', '')
     store_id = request.GET.get('edit_store', '')
-    skus = GE_PIVOT_SKU.objects.filter(root_cu_id=None).select_related('ge_sku__root_sku').order_by(
-        Case(When(ge_sku_id=None, then=0), default=1), 'material')
+    sales = GE_DATA_Sale.objects.filter(ge_pivot_sku_id=OuterRef('pk'), sales__gt=0)
+    skus = (
+        GE_PIVOT_SKU.objects.filter(Exists(sales), root_cu_id=None)
+        .select_related('ge_sku__root_sku')
+        .order_by(Case(When(ge_sku_id=None, then=0), default=1), 'material')
+    )
     root_skus = GE_RootSKU.objects.order_by('xcode')
     cus = Cu.objects.select_related('root_pd').order_by('xcode_cu')
     pending_pivot = pending_cu = None
@@ -293,8 +298,9 @@ def ge_page(request):
     competitors = request.GET.get('products') == 'competitors'
     latest_period = None
     if competitors:
+        competitor_sales = GE_DATA_CompetitorSale.objects.filter(ge_pivot_competing_sku_id=OuterRef('pk'), sales__gt=0)
         skus = (
-            GE_PIVOT_CompetingSKU.objects.filter(root_cmp_id=None)
+            GE_PIVOT_CompetingSKU.objects.filter(Exists(competitor_sales), root_cmp_id=None)
             .select_related('ge_competing_sku')
             .order_by('material')
         )

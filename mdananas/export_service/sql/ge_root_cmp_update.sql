@@ -29,6 +29,15 @@ BEGIN TRY
         EXEC sys.sp_executesql @sql;
     END;
 
+    IF NOT EXISTS (
+        SELECT 1
+        FROM sys.indexes
+        WHERE object_id = OBJECT_ID(N'dbo.GE_DATA_Competitors_sales')
+          AND name = N'IX_GE_DATA_Competitors_sales_pivot_sales'
+    )
+        CREATE INDEX IX_GE_DATA_Competitors_sales_pivot_sales
+            ON dbo.GE_DATA_Competitors_sales (ge_pivot_competing_sku_id, sales);
+
     COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH
