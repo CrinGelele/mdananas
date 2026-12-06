@@ -126,21 +126,5 @@ for (const button of gePage.querySelectorAll('[data-dialog]')) {
     button.addEventListener('click', () => dialog.showModal());
     dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
     dialog.querySelector('select[name^=edit_]')?.addEventListener('change', event => event.target.form.requestSubmit());
-    const reportSku = dialog.querySelector('[data-report-sku]');
-    if (reportSku) {
-        const updateFields = () => {
-            const newCard = reportSku.value && !reportSku.selectedOptions[0].hasAttribute('data-existing-card');
-            dialog.querySelectorAll('[data-card-field]').forEach(label => {
-                label.style.display = newCard ? '' : 'none';
-                label.querySelector('input').disabled = !newCard;
-            });
-            reportSku.form.querySelector('[type=submit]').textContent = newCard ? 'Добавить и сопоставить' : 'Сопоставить';
-        };
-        reportSku.addEventListener('change', updateFields);
-        updateFields();
-    }
-    if (dialog.dataset.returnUrl) {
-        dialog.addEventListener('close', () => window.location.replace(dialog.dataset.returnUrl));
-    }
     if (dialog.hasAttribute('data-open') && !document.querySelector('dialog[open]')) dialog.showModal();
 }

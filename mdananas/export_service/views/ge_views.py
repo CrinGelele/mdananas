@@ -9,17 +9,17 @@ from zipfile import BadZipFile
 from django.contrib import messages
 from django.core.cache import cache
 from django.db import DatabaseError, IntegrityError, connections, transaction
-from django.db.models import Case, Exists, Max, OuterRef, Q, When
+from django.db.models import Exists, Max, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from openpyxl import load_workbook
 
 from root_service.models.ref_sku_models import CMP, Cu
 
-from ..forms.ge_forms import CuMappingForm, FileUploadForm, MappingForm, SkuRefForm, StoreRefForm
+from ..forms.ge_forms import CuMappingForm, FileUploadForm, MappingForm, StoreRefForm
 from ..models.ge_models import (
     GE_DATA_CompetitorSale, GE_DATA_Sale, GE_PIVOT_CompetingSKU, GE_PIVOT_SKU, GE_PIVOT_Store,
-    GE_REF_SKU, GE_REF_Store, GE_RootSKU,
+    GE_REF_Store,
 )
 
 logger = logging.getLogger(__name__)
@@ -138,58 +138,11 @@ def get_progress(request):
     return JsonResponse({'upload_progress': cache.get(f'ge_file_progress_{upload_id}', 0)})
 
 
-def verified_sku_cards(cu_id):
-    return GE_REF_SKU.objects.filter(ge_pivot_sku__root_cu_id=cu_id).distinct()
-
-
-@transaction.atomic(using='ideal')
-def save_sku_mapping(pivot_id, root_cu_id, ref_id=None, root_sku_id=None, **fields):
-    pivot = GE_PIVOT_SKU.objects.select_for_update().filter(pk=pivot_id).first()
-    if pivot is None or (pivot.root_cu_id is not None and pivot.root_cu_id != root_cu_id):
+def save_sku_mapping(pivot_id, root_cu_id):
+    pivot = GE_PIVOT_SKU.objects.filter(pk=pivot_id)
+    updated = pivot.filter(root_cu_id=None).update(root_cu_id=root_cu_id)
+    if not updated and not pivot.filter(root_cu_id=root_cu_id).exists():
         raise ValueError('Строка уже сопоставлена или отсутствует. Обновите список.')
-    if pivot.root_cu_id == root_cu_id:
-        return True
-
-    cards = GE_REF_SKU.objects.select_for_update()
-    if pivot.ge_sku_id:
-        card = cards.get(pk=pivot.ge_sku_id)
-    else:
-        verified = list(verified_sku_cards(root_cu_id).values_list('pk', flat=True))
-        if ref_id is not None:
-            if ref_id not in verified:
-                raise ValueError('Выберите грузинскую карточку этого CU.')
-            card = cards.get(pk=ref_id)
-        elif root_sku_id is not None:
-            if verified:
-                raise ValueError('У этого CU уже есть грузинская карточка. Повторите выбор в таблице.')
-            card, _ = cards.get_or_create(root_sku_id=root_sku_id, defaults=fields)
-        elif len(verified) == 1:
-            card = cards.get(pk=verified[0])
-        else:
-            return False
-
-    linked = GE_PIVOT_SKU.objects.filter(ge_sku_id=card.pk, root_cu_id__isnull=False)
-    if linked.exclude(root_cu_id=root_cu_id).exists():
-        raise ValueError('Грузинская карточка уже используется для другого CU. Проверьте выбранный товар.')
-    pivot.root_cu_id = root_cu_id
-    pivot.ge_sku_id = card.pk
-    pivot.save(update_fields=['root_cu', 'ge_sku'])
-    return True
-
-
-@transaction.atomic(using='ideal')
-def save_reference(model, ref_id, **fields):
-    if ref_id is None:
-        model.objects.create(**fields)
-        return
-
-    if model == GE_REF_SKU:
-        card = model.objects.select_for_update().filter(pk=ref_id).first()
-        if (card and card.root_sku_id != fields['root_sku_id']
-                and GE_PIVOT_SKU.objects.filter(ge_sku=card).exists()):
-            raise ValueError('Эта карточка используется в отчётах. Артикул в ней изменить нельзя.')
-    if not model.objects.filter(pk=ref_id).update(**fields):
-        raise ValueError('Запись справочника больше не существует.')
 
 
 def submit_ge_form(request):
@@ -201,7 +154,7 @@ def submit_ge_form(request):
         'sku_map': CuMappingForm,
         'cmp_map': MappingForm,
         'store_map': MappingForm,
-        'sku_ref': SkuRefForm, 'store_ref': StoreRefForm,
+        'store_ref': StoreRefForm,
     }.get(kind)
     error = None
     try:
@@ -218,8 +171,7 @@ def submit_ge_form(request):
             upload_ge_file(data['file'], kind, progress_key)
             message = 'Продажи загружены.' if kind == 'sales' else 'Остатки загружены.'
         elif kind == 'sku_map':
-            if not save_sku_mapping(**data):
-                return redirect(f"{request.path}?map_pivot={data['pivot_id']}&root_cu={data['root_cu_id']}")
+            save_sku_mapping(**data)
             message = 'Сопоставление сохранено.'
         elif kind in ('cmp_map', 'store_map'):
             pivot_id = data['pivot_id']
@@ -232,7 +184,11 @@ def submit_ge_form(request):
                 raise ValueError('Строка уже сопоставлена или отсутствует. Обновите список.')
             message = 'Сопоставление сохранено.'
         else:
-            save_reference(GE_REF_SKU if kind == 'sku_ref' else GE_REF_Store, **data)
+            store_id = data.pop('ref_id')
+            if store_id is None:
+                GE_REF_Store.objects.create(**data)
+            elif not GE_REF_Store.objects.filter(pk=store_id).update(**data):
+                raise ValueError('Запись справочника больше не существует.')
             message = 'Справочник обновлён.'
     except ValueError as exc:
         error = str(exc)[:400]
@@ -257,7 +213,6 @@ def submit_ge_form(request):
     return redirect('ge_page')
 
 
-
 def ge_page(request):
     if request.method == 'POST':
         return submit_ge_form(request)
@@ -268,33 +223,13 @@ def ge_page(request):
         return response
 
     last_upload = request.COOKIES.get('ge_last_upload', 'on') == 'on'
-    sku_refs = GE_REF_SKU.objects.select_related('root_sku').order_by('root_sku__xcode')
     store_refs = GE_REF_Store.objects.order_by('translation')
-    sku_id = request.GET.get('edit_sku', '')
     store_id = request.GET.get('edit_store', '')
     sales = GE_DATA_Sale.objects.filter(ge_pivot_sku_id=OuterRef('pk'), sales__gt=0)
     skus = (
         GE_PIVOT_SKU.objects.filter(Exists(sales), root_cu_id=None)
-        .select_related('ge_sku__root_sku')
-        .order_by(Case(When(ge_sku_id=None, then=0), default=1), 'material')
+        .values('id', 'material').order_by('material')
     )
-    root_skus = GE_RootSKU.objects.order_by('xcode')
-    cus = Cu.objects.select_related('root_pd').order_by('xcode_cu')
-    pending_pivot = pending_cu = None
-    pending_cards = []
-    if 'map_pivot' in request.GET:
-        pivot_id = request.GET.get('map_pivot', '')
-        cu_id = request.GET.get('root_cu', '')
-        if pivot_id.isdecimal() and cu_id.isdecimal():
-            pending_pivot = skus.filter(pk=pivot_id).first()
-            pending_cu = cus.filter(pk=cu_id).first()
-        if pending_pivot is None or pending_cu is None or pending_pivot.ge_sku_id:
-            messages.error(request, 'Товар уже сопоставлен или отсутствует. Обновите список.')
-            return redirect('ge_page')
-        pending_cards = verified_sku_cards(cu_id).select_related('root_sku').order_by('root_sku__xcode')
-        other_cards = GE_PIVOT_SKU.objects.filter(ge_sku_id__isnull=False, root_cu_id__isnull=False).exclude(root_cu_id=cu_id)
-        root_skus = root_skus.exclude(pk__in=other_cards.values('ge_sku__root_sku_id'))
-    selected_sku_ref = sku_refs.filter(id=sku_id).first() if sku_id.isdecimal() else None
     competitors = request.GET.get('products') == 'competitors'
     latest_period = None
     if competitors:
@@ -318,15 +253,7 @@ def ge_page(request):
         'latest_period': latest_period,
         'cmp_options': CMP.objects.order_by('brand', 'rus_description', 'id'),
         'stores': GE_PIVOT_Store.objects.filter(ge_store_id=None).order_by('store_ge'),
-        'sku_refs': sku_refs,
-        'ge_root_ids': {ref.root_sku_id for ref in sku_refs} if not competitors else set(),
         'store_refs': store_refs,
-        'root_skus': root_skus,
-        'cus': cus,
-        'pending_pivot': pending_pivot,
-        'pending_cu': pending_cu,
-        'pending_cards': pending_cards,
-        'selected_sku_ref': selected_sku_ref,
-        'sku_ref_in_use': selected_sku_ref is not None and GE_PIVOT_SKU.objects.filter(ge_sku=selected_sku_ref).exists(),
+        'cus': Cu.objects.select_related('root_pd').order_by('xcode_cu'),
         'selected_store_ref': store_refs.filter(id=store_id).first() if store_id.isdecimal() else None,
     })
