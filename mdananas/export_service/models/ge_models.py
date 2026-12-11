@@ -20,7 +20,7 @@ class GE_REF_SKU(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_REF_SKU]'
+        db_table = '[12_GE].[GE_REF_SKU]'
 
 
 class GE_PIVOT_SKU(models.Model):
@@ -32,7 +32,7 @@ class GE_PIVOT_SKU(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_PIVOT_SKU]'
+        db_table = '[12_GE].[GE_PIVOT_SKU]'
 
 
 class GE_DATA_Sale(models.Model):
@@ -41,7 +41,7 @@ class GE_DATA_Sale(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_DATA_Sales]'
+        db_table = '[12_GE].[GE_DATA_Sales]'
 
 
 class GE_REF_CompetingSKU(models.Model):
@@ -49,7 +49,7 @@ class GE_REF_CompetingSKU(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_REF_Competing_skus]'
+        db_table = '[12_GE].[GE_REF_Competing_skus]'
 
 
 class GE_PIVOT_CompetingSKU(models.Model):
@@ -59,7 +59,7 @@ class GE_PIVOT_CompetingSKU(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_PIVOT_Competing_skus]'
+        db_table = '[12_GE].[GE_PIVOT_Competing_skus]'
 
 
 class GE_DATA_CompetitorSale(models.Model):
@@ -68,7 +68,7 @@ class GE_DATA_CompetitorSale(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_DATA_Competitors_sales]'
+        db_table = '[12_GE].[GE_DATA_Competitors_sales]'
 
 
 class GE_REF_Store(models.Model):
@@ -81,7 +81,7 @@ class GE_REF_Store(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_REF_Stores]'
+        db_table = '[12_GE].[GE_REF_Stores]'
 
 
 class GE_PIVOT_Store(models.Model):
@@ -90,4 +90,4 @@ class GE_PIVOT_Store(models.Model):
 
     class Meta:
         managed = False
-        db_table = '[dbo].[GE_PIVOT_Stores]'
+        db_table = '[12_GE].[GE_PIVOT_Stores]'
