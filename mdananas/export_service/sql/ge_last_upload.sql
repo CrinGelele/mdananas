@@ -1,11 +1,11 @@
 -- Периоды последней выгрузки продаж и остатков по товарам.
-IF COL_LENGTH(N'dbo.GE_PIVOT_SKU', N'last_sales_period') IS NULL
-    ALTER TABLE dbo.GE_PIVOT_SKU ADD last_sales_period date NULL;
-IF COL_LENGTH(N'dbo.GE_PIVOT_SKU', N'last_stock_period') IS NULL
-    ALTER TABLE dbo.GE_PIVOT_SKU ADD last_stock_period date NULL;
+IF COL_LENGTH(N'[12_GE].[GE_PIVOT_SKU]', N'last_sales_period') IS NULL
+    ALTER TABLE [12_GE].[GE_PIVOT_SKU] ADD last_sales_period date NULL;
+IF COL_LENGTH(N'[12_GE].[GE_PIVOT_SKU]', N'last_stock_period') IS NULL
+    ALTER TABLE [12_GE].[GE_PIVOT_SKU] ADD last_stock_period date NULL;
 GO
 
-ALTER PROCEDURE [dbo].[GE_PROC_MERGE_Sales] (@path nvarchar(100))
+ALTER PROCEDURE [12_GE].[GE_PROC_MERGE_Sales] (@path nvarchar(100))
 AS
 BEGIN
     SET XACT_ABORT ON;
@@ -34,13 +34,13 @@ BEGIN
         IF @own_transaction = 1 BEGIN TRANSACTION;
 
         -- Продажи и остатки могут одновременно пополнять одни и те же позиции.
-        MERGE dbo.GE_PIVOT_SKU WITH (TABLOCKX) AS BASE
+        MERGE [12_GE].[GE_PIVOT_SKU] WITH (TABLOCKX) AS BASE
         USING (SELECT DISTINCT materialge FROM #tmp_ge_sales) AS TMP
             ON BASE.material = TMP.materialge
         WHEN NOT MATCHED THEN
             INSERT (material) VALUES (TMP.materialge);
 
-        MERGE dbo.GE_PIVOT_Stores AS BASE
+        MERGE [12_GE].[GE_PIVOT_Stores] AS BASE
         USING (SELECT DISTINCT store_no FROM #tmp_ge_sales) AS TMP
             ON BASE.store_ge = TMP.store_no
         WHEN NOT MATCHED THEN
@@ -48,7 +48,7 @@ BEGIN
 
         DECLARE @loaded TABLE (sku_id int, period date);
 
-        MERGE dbo.GE_DATA_Sales AS BASE
+        MERGE [12_GE].[GE_DATA_Sales] AS BASE
         USING (
             SELECT B.id AS ge_pivot_sku_id, C.id AS ge_pivot_store_id,
                    YEAR(A.[date]) AS date_year, MONTH(A.[date]) AS date_month,
@@ -63,8 +63,8 @@ BEGIN
                 FROM #tmp_ge_sales
                 WHERE materialge IS NOT NULL AND store_no IS NOT NULL
             ) AS A
-            LEFT JOIN dbo.GE_PIVOT_SKU AS B ON B.material = A.materialge
-            LEFT JOIN dbo.GE_PIVOT_Stores AS C ON C.store_ge = A.store_no
+            LEFT JOIN [12_GE].[GE_PIVOT_SKU] AS B ON B.material = A.materialge
+            LEFT JOIN [12_GE].[GE_PIVOT_Stores] AS C ON C.store_ge = A.store_no
             GROUP BY B.id, C.id, YEAR(A.[date]), MONTH(A.[date]),
                      DATEPART(week, A.[date]), DAY(A.[date])
         ) AS TMP
@@ -84,12 +84,12 @@ BEGIN
         -- Повторная выгрузка заменяет список за месяц, архивная сохраняет более свежий список.
         DECLARE @period date = (SELECT MAX(period) FROM @loaded);
         IF @period IS NOT NULL AND NOT EXISTS (
-            SELECT 1 FROM dbo.GE_PIVOT_SKU WHERE last_sales_period > @period
+            SELECT 1 FROM [12_GE].[GE_PIVOT_SKU] WHERE last_sales_period > @period
         )
         BEGIN
             UPDATE P
             SET last_sales_period = F.period
-            FROM dbo.GE_PIVOT_SKU AS P
+            FROM [12_GE].[GE_PIVOT_SKU] AS P
             LEFT JOIN (
                 SELECT DISTINCT sku_id, period FROM @loaded WHERE period = @period
             ) AS F ON F.sku_id = P.id
@@ -105,7 +105,7 @@ BEGIN
 END;
 GO
 
-ALTER PROCEDURE [dbo].[GE_PROC_MERGE_Stock] (@path nvarchar(100))
+ALTER PROCEDURE [12_GE].[GE_PROC_MERGE_Stock] (@path nvarchar(100))
 AS
 BEGIN
     SET XACT_ABORT ON;
@@ -133,13 +133,13 @@ BEGIN
         IF @own_transaction = 1 BEGIN TRANSACTION;
 
         -- Продажи и остатки могут одновременно пополнять одни и те же позиции.
-        MERGE dbo.GE_PIVOT_SKU WITH (TABLOCKX) AS BASE
+        MERGE [12_GE].[GE_PIVOT_SKU] WITH (TABLOCKX) AS BASE
         USING (SELECT DISTINCT materialge FROM #tmp_ge_stock) AS TMP
             ON BASE.material = TMP.materialge
         WHEN NOT MATCHED THEN
             INSERT (material) VALUES (TMP.materialge);
 
-        MERGE dbo.GE_PIVOT_Stores AS BASE
+        MERGE [12_GE].[GE_PIVOT_Stores] AS BASE
         USING (SELECT DISTINCT store_no FROM #tmp_ge_stock) AS TMP
             ON BASE.store_ge = TMP.store_no
         WHEN NOT MATCHED THEN
@@ -147,7 +147,7 @@ BEGIN
 
         DECLARE @loaded TABLE (sku_id int, period date);
 
-        MERGE dbo.GE_DATA_Stock AS BASE
+        MERGE [12_GE].[GE_DATA_Stock] AS BASE
         USING (
             SELECT B.id AS ge_pivot_sku_id, C.id AS ge_pivot_store_id,
                    YEAR(A.[date]) AS date_year, MONTH(A.[date]) AS date_month,
@@ -160,8 +160,8 @@ BEGIN
                 FROM #tmp_ge_stock
                 WHERE materialge IS NOT NULL AND store_no IS NOT NULL
             ) AS A
-            LEFT JOIN dbo.GE_PIVOT_SKU AS B ON B.material = A.materialge
-            LEFT JOIN dbo.GE_PIVOT_Stores AS C ON C.store_ge = A.store_no
+            LEFT JOIN [12_GE].[GE_PIVOT_SKU] AS B ON B.material = A.materialge
+            LEFT JOIN [12_GE].[GE_PIVOT_Stores] AS C ON C.store_ge = A.store_no
             GROUP BY B.id, C.id, YEAR(A.[date]), MONTH(A.[date]),
                      DATEPART(week, A.[date]), DAY(A.[date])
         ) AS TMP
@@ -181,12 +181,12 @@ BEGIN
         -- Повторная выгрузка заменяет список за месяц, архивная сохраняет более свежий список.
         DECLARE @period date = (SELECT MAX(period) FROM @loaded);
         IF @period IS NOT NULL AND NOT EXISTS (
-            SELECT 1 FROM dbo.GE_PIVOT_SKU WHERE last_stock_period > @period
+            SELECT 1 FROM [12_GE].[GE_PIVOT_SKU] WHERE last_stock_period > @period
         )
         BEGIN
             UPDATE P
             SET last_stock_period = F.period
-            FROM dbo.GE_PIVOT_SKU AS P
+            FROM [12_GE].[GE_PIVOT_SKU] AS P
             LEFT JOIN (
                 SELECT DISTINCT sku_id, period FROM @loaded WHERE period = @period
             ) AS F ON F.sku_id = P.id

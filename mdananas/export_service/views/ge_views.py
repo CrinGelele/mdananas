@@ -35,8 +35,8 @@ EXCEL_COLUMNS = {
     'stock': ('დასახელება(ინგლისურად)', 'საქონელი', 'საწყობი', 'რაოდენობა'),
 }
 PROCEDURES = {
-    'sales': '[dbo].[GE_PROC_MERGE_Sales]',
-    'stock': '[dbo].[GE_PROC_MERGE_Stock]',
+    'sales': '[12_GE].[GE_PROC_MERGE_Sales]',
+    'stock': '[12_GE].[GE_PROC_MERGE_Stock]',
 }
 
 
