@@ -318,6 +318,7 @@ def persist_payload(products, scheduled_at):
             offers.extend(
                 PRICEM_DATA_Source_Offers(
                     pricem_source_id=source.pk,
+                    url_status=source_item.fields["status"],
                     upload_date=slot.date(),
                     upload_time=slot.time().replace(tzinfo=None),
                     **offer,

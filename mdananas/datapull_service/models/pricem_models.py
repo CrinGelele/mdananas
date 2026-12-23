@@ -63,6 +63,7 @@ class PRICEM_DATA_Monitoring_Sources(models.Model):
 
 class PRICEM_DATA_Source_Offers(models.Model):
     pricem_source = models.ForeignKey(PRICEM_DATA_Monitoring_Sources, on_delete=models.CASCADE, db_column='pricem_source_id')
+    url_status = models.SmallIntegerField(null=True, blank=True)
     currency = models.CharField(max_length=3, null=True, blank=True)
     last_check_date = models.DateTimeField(null=True, blank=True)
     relevance_status = models.SmallIntegerField(null=True, blank=True)
