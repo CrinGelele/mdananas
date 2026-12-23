@@ -13,12 +13,15 @@ def verify_schema():
         )
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT TYPE_NAME(system_type_id) FROM sys.columns
+            SELECT COUNT(*) FROM sys.columns
             WHERE object_id = OBJECT_ID(N'[03_PRICEM].[PRICEM_DATA_Source_Offers]')
-              AND name = N'upload_time'
+              AND (
+                  (name = N'upload_time' AND TYPE_NAME(system_type_id) = N'time')
+                  OR (name = N'url_status' AND TYPE_NAME(system_type_id) = N'smallint'
+                      AND is_nullable = 1 AND is_computed = 0)
+              )
         """)
-        row = cursor.fetchone()
-        if not row or row[0] != "time":
+        if cursor.fetchone()[0] != 2:
             raise ImportConfigurationError(
                 "Prepare the Priceva schema: py manage.py pricem_prepare"
             )

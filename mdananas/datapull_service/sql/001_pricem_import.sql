@@ -40,6 +40,9 @@ BEGIN TRY
     ELSE IF @type IS NULL OR @type <> N'time'
         THROW 51000, 'Unsupported upload_time type; expected integer hours or SQL time.', 1;
 
+    IF COL_LENGTH(N'[03_PRICEM].[PRICEM_DATA_Source_Offers]', N'url_status') IS NULL
+        ALTER TABLE [03_PRICEM].[PRICEM_DATA_Source_Offers] ADD url_status smallint NULL;
+
     IF COL_LENGTH(N'[03_PRICEM].[PRICEM_DATA_INT_Monitoring]', N'priceva_product_id') IS NULL
         ALTER TABLE [03_PRICEM].[PRICEM_DATA_INT_Monitoring] ADD priceva_product_id nvarchar(100) COLLATE Latin1_General_100_BIN2 NULL;
     IF COL_LENGTH(N'[03_PRICEM].[PRICEM_DATA_EXT_Monitoring]', N'priceva_product_id') IS NULL

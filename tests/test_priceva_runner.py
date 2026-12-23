@@ -132,6 +132,29 @@ class RunnerTests(DatabaseTest):
         )
         self.assertEqual(PricemLOG.objects.using("ideal").count(), 1)
 
+    def test_each_vendor_keeps_the_source_status_for_its_slot(self):
+        rows = export(nested=True)
+        for hour, status in ((9, 0), (14, 2)):
+            rows[0]["sources"][0]["status"] = status
+            products = normalize_payload(json.dumps(rows))
+            persist_payload(products, self.now.replace(hour=hour))
+
+        offers = PRICEM_DATA_Source_Offers.objects.using("ideal").order_by(
+            "upload_time", "offer"
+        )
+        self.assertEqual(
+            list(offers.values_list("offer", "url_status")),
+            [("Vendor A", 0), ("Vendor B", 0), ("Vendor A", 2), ("Vendor B", 2)],
+        )
+
+    def test_missing_source_status_stays_null(self):
+        rows = export()
+        del rows[0]["sources"][0]["status"]
+        self.post.return_value.text = json.dumps(rows)
+        self.assertEqual(self.tick().status, "succeeded")
+        offer = PRICEM_DATA_Source_Offers.objects.using("ideal").get()
+        self.assertIsNone(offer.url_status)
+
     def test_midnight_preserves_previous_day(self):
         self.now = datetime(2026, 10, 7, 1, tzinfo=MOSCOW)
         self.assertEqual(self.tick().status, "succeeded")
