@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'export_service/sl/css/sl.css' %}">
+{% endblock %}
+{% block content %}
+<main class="sl-page" lang="ru">
+    <div class="sl-uploads">
+        <img src="{% static 'export_service/sl/img/mdananas_sl.webp' %}" alt="" class="sl-illustration">
+        {% for kind, title, extensions in reports %}
+        <form method="post" enctype="multipart/form-data" action="{% url 'sl_page' %}" class="upload-tab">
+            {% csrf_token %}
+            <input type="hidden" name="form_name" value="{{ kind }}">
+            <div class="upload-tab-label"><p>{{ title }}</p></div>
+            <div class="upload-tab-content">
+                <label class="plus-upload-btn" title="Нажмите, чтобы выбрать файл, или перетащите его сюда">
+                    <span class="plus-icon" aria-hidden="true"></span>
+                    <input type="file" name="file" accept="{{ extensions }}" aria-label="Выбрать файл — {{ title }}" required>
+                </label>
+            </div>
+            <noscript>Для загрузки включите JavaScript.</noscript>
+        </form>
+        {% endfor %}
+    </div>
+
+    <section class="info-tab">
+        <header class="info-tab-label">
+            <h1>Service Level</h1>
+            <button type="button" id="sl-reset" hidden>Выбрать другой файл</button>
+        </header>
+        <div id="sl-guide" class="info-tab-label-form">
+            <table>
+                <thead><tr><th>Отчёт</th><th>Формат файла</th></tr></thead>
+                <tbody>
+                    {% for kind, title, extensions in reports %}
+                    <tr><td>{{ title }}</td><td>{{ extensions|cut:'.'|upper }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p id="sl-file" hidden></p>
+        <div id="sl-summary" class="info-tab-label-form" hidden>
+            <table>
+                <thead><tr><th>Период</th><th>Новые</th><th>Изменения</th><th>Без изменений</th></tr></thead>
+                <tbody><tr><td id="period"></td><td id="added"></td><td id="updated"></td><td id="unchanged"></td></tr></tbody>
+            </table>
+        </div>
+        <p id="sl-status" role="status"></p>
+        <button type="button" id="sl-apply" class="info-tab-label-form-save-btn" hidden>Загрузить</button>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'export_service/sl/js/sl_page.js' %}"></script>
+{% endblock %}

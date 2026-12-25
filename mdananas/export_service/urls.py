@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import kg_views, uz_views, by_views, kaspi_views, ge_views
+from .views import kg_views, uz_views, by_views, kaspi_views, ge_views, sl_views
 
 urlpatterns = [
     path('', kg_views.main_page, name='main_page'),
@@ -15,4 +15,5 @@ urlpatterns = [
     path('ge/get-progress/', ge_views.get_progress, name='ge_upload_progress'),
     path('kaspi/', kaspi_views.kaspi_page, name='kaspi_page'),
     path('kaspi/get-progress/', kaspi_views.get_progress, name='kaspi_get_progress'),
+    path('sl/', sl_views.sl_page, name='sl_page'),
 ]

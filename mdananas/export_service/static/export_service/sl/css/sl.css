@@ -1,0 +1,145 @@
+.sl-page {
+    width: min(calc(100% - 40px), 998px);
+    margin: 20px 0;
+    font: 14px "Inter", sans-serif;
+    color: #264364;
+}
+
+.sl-page [hidden], #sl-status:empty {
+    display: none;
+}
+
+.sl-uploads {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sl-uploads .upload-tab, .sl-illustration {
+    width: 100%;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 40px;
+    object-fit: cover;
+}
+
+.sl-uploads .upload-tab-content {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    flex: 1;
+}
+
+.sl-uploads .plus-upload-btn {
+    position: relative;
+    margin: 0;
+}
+
+.sl-uploads input[type=file] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.sl-uploads .plus-icon {
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+                linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+
+.sl-uploads .plus-upload-btn:focus-within, .sl-uploads .selected {
+    outline: 2px solid #2d8ffe;
+}
+
+.sl-uploads .loading .plus-icon {
+    background: none;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: sl-spin 0.8s linear infinite;
+}
+
+@keyframes sl-spin {
+    to { transform: rotate(360deg); }
+}
+
+.sl-page .info-tab {
+    width: 100%;
+    margin: 16px 0;
+    padding: 8px 28px 20px;
+    overflow-wrap: anywhere;
+}
+
+.sl-page .info-tab-label {
+    align-items: center;
+}
+
+.sl-page h1 {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.sl-page .info-tab-label-form {
+    height: auto;
+    overflow-x: auto;
+}
+
+.sl-page th, .sl-page td {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sl-page thead th {
+    z-index: 1;
+}
+
+#sl-reset {
+    color: #2269ae;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+#sl-reset:hover {
+    text-decoration: underline;
+}
+
+#sl-apply {
+    align-self: flex-start;
+    height: auto;
+    padding: 10px 24px;
+    cursor: pointer;
+}
+
+#sl-status.error {
+    color: #9d221b;
+}
+
+@media (max-width: 720px) {
+    .sl-page { width: calc(100% - 24px); }
+    .sl-uploads { grid-template-columns: repeat(2, minmax(0, 190px)); justify-content: center; }
+    .sl-illustration { display: none; }
+    .sl-uploads .upload-tab, .sl-page .info-tab { border-radius: 24px; padding-inline: 12px; }
+    .sl-page th, .sl-page td { font-size: 12px; }
+    .sl-page .info-tab-label-form :is(th, td) { padding: 8px 4px; }
+}
+
+/* Только на этой странице. В узком окне базовое меню не помещается в 40% шапки. */
+@media (max-width: 1100px) {
+    .header .navbar { width: auto; margin-right: 0; }
+    .header .nav-links { padding: 0; gap: 14px; }
+    .header .dropdown-menu { left: auto; right: 0; }
+}
+
+@media (max-width: 720px) {
+    .header .header-container { flex-direction: column; justify-content: space-evenly; }
+    .header .header-container .logo-container img { width: 28px; }
+    .header .navbar { width: 100%; }
+    .header .nav-links { margin: 0; gap: 2px; font-size: clamp(10px, 2.8vw, 14px); }
+    .header .dropdown:nth-child(-n+2) .dropdown-menu { right: auto; left: 0; }
+}
